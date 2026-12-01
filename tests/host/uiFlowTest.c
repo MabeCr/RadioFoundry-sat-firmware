@@ -163,7 +163,11 @@ static const flow_t flows[] = {
 	// While a scan runs the pill says SCAN; a call heard on a stop makes it the usual RX
 	{ "P25 scan: the pill says SCAN until a call is heard", "dlmode:p25 scankey", "p25rx:3101234,7", "scanning=1 shows=P25 shows=RX hides=SCAN", 0, false },
 	{ "SCAN pill while scanning, with an unread message and a GPS fix", "scankey gps:fix", "msg:1,hi", "scanning=1 shows=SCAN hides=IDLE", 0, false },
-	{ "P25 home: the call ends", "dlmode:p25 p25rx:3101234,7", "p25rxend", "screen=home hides=ID_3101234", 0, false },
+	// Once it ends the caller stays on Home as who was heard last; a second caller joins it, our own ID never does
+	{ "P25 home: the call ends, the caller stays", "dlmode:p25 p25rx:3101234,7", "p25rxend", "screen=home shows=ID_3101234 shows=TG_7", 0, false },
+	{ "P25 home: the newest caller is shown", "dlmode:p25 p25rx:3101234,7 p25rxend p25rx:3105555,7", "p25rxend", "shows=ID_3105555", 0, false },
+	{ "P25 home: callers heard on another channel are not shown", "dlmode:p25 p25rx:3101234,7 p25rxend", "dlpos:4", "hides=ID_3101234", 0, false },
+	{ "P25 home: our own ID is left out", "dlmode:p25 p25rx:3100001,7", "p25rxend", "screen=home hides=ID_3100001", 0, false },
 	// Dual watch with A on P25: the pane names the mode, no tone or bandwidth for it
 	{ "P25 dual watch: A in P25", "dlmode:p25", "quick 7", "dual=1 sel=A shows=P25 hides=No_tone hides=12.5k", 2, false },
 #if CONFIG_P25_TRUNK

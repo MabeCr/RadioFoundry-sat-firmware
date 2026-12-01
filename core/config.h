@@ -249,6 +249,9 @@
 #ifndef CONFIG_VOLUME_BAR
 #define CONFIG_VOLUME_BAR		1
 #endif
+#ifndef CONFIG_HEARD_LIST
+#define CONFIG_HEARD_LIST		1
+#endif
 #ifndef CONFIG_ZONE_EDIT
 #define CONFIG_ZONE_EDIT		CONFIG_CHANNEL_EDIT
 #endif
