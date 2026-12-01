@@ -39,9 +39,10 @@ to the pixel, the board paints the insets when that color changes, and captures 
 240x320i10x5 11, at 128x64 5; the 160 px class shows 5 of them while a wide language is in use, whose lines are 16 px
 high (2.5). The 240 px class keeps 6 px between rows and a separate title row;
 `uiSim --layout` fails a class whose row pitch drops below these. A narrow portrait panel (120x160) keeps the 128 px
-class's small font (24 characters a line) and takes the 160 px class's channel and talk target fonts. Home's Activity region shows the last caller on two lines
-(name, then "TG 91 11s ago") where it has the rows for them, else one line where the name gives way first; a single
-line ("No calls heard yet") is centered in the region. While a hardware option is pending (`board_hwopt_pending`: one
+class's small font (24 characters a line) and takes the 160 px class's channel and talk target fonts. Home's Activity region, idle, lists who was heard lately
+(`CONFIG_HEARD_LIST`, 1.1): one line per caller, newest first, as many as the region holds up to three, the caller on the
+left and "TG 91 11s ago" (a vote scan's voted site instead of the talk group) on the right, where the name gives way
+first; a single line ("No calls heard yet") is centered in the region. While a hardware option is pending (`board_hwopt_pending`: one
 the board asks for, or one waiting for a restart) the idle region says so first, in the warning color ("Set: Board
 revision", or "Restart to apply"), with "Transmit waits for it" under it where there is a second line, and the hint
 row gives the place to set it ("Settings>Advanced>Hardware") or "Turn the radio off and on". PTT then shows the same
@@ -113,6 +114,21 @@ why they are unavailable.
 Core code never includes a board header and never tests a radio define. What differs by radio comes from the board
 descriptor: the display geometry and insets (`hal_display_t`), and the key map (`board.keymap`), which turns keys
 into logical actions (`hal_input.h`).
+
+### 1.1 Heard on Home
+
+`CONFIG_HEARD_LIST` (`ui_app.c`, `ui_heard_t`): a short list of the callers heard lately, kept in the UI task from the
+radio view. DMR takes the last call (`radio_dmr_view_t.last`), P25 a call that plays (`RADIO_P25_RX` and
+`RADIO_P25_PLAYED` in `radio_p25_view_t`).
+
+| Rule | |
+|---|---|
+| Scope | A call is kept under the scan list scan or vote scan it was heard in, else under its channel. Home shows the scope now on, so changing channel and coming back finds them again |
+| Once each | A caller already in the scope moves to the top with the new time (and site) instead of repeating |
+| Not us | Our own ID (the DMR ID, the P25 unit ID `radio_p25_view_t.own`) is left out: a repeater that takes a moment to repeat us never lists us |
+| Kept | Nine calls over every scope; Home shows up to three of the scope on |
+| Where | The vote scan's voted site, the list scan's channel, else "TG n" (or "Private" for a unit call) |
+| Name | A contact's name (DMR), else the caller text the call screens use (`ui_svc_caller_text`: the contact, else the ID database's first word), else "ID n" |
 
 ## 2. Screens and the stack
 
