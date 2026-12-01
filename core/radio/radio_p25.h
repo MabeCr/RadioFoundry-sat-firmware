@@ -72,6 +72,7 @@ typedef struct {
 	uint8_t trunk;		// RADIO_P25_TRUNK_*
 	uint8_t treg, treq;	// a trunked channel's registration and voice request (P25_REG_*, P25_REQ_* of p25_follow.h)
 	uint8_t twhy;		// RADIO_TRUNK_WHY_* of the last PTT refused or request failed
+	uint32_t own;		// our unit ID (the engine's), 0 while the engine isn't running
 	uint32_t src;		// the caller's unit ID, 0 not known yet
 	uint32_t dst;		// the talk group or the unit called
 	uint32_t talk;		// what PTT calls (the settings' tx_dst): a talk group, or a unit with RADIO_P25_TALK_UNIT

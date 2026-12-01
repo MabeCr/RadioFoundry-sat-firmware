@@ -3167,6 +3167,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	view.rssi_dbm = -95;
 	view.source = CODEPLUG_OPENFW;
 	view.dmr.own_id = 9996543;
+#if CONFIG_P25
+	view.p25.own = 3100001;
+#endif
 	view.zone_index = 0;
 	view.zone_pos = 2;	// 3 COUNTY DMR
 	n_inbox = 0;
@@ -4058,6 +4061,7 @@ static bool run_token(char *t, char *err, size_t len)
 			(kind == 'e' || kind == 'o' ? 0 : RADIO_P25_PLAYED));
 		view.p25.src = src;
 		view.p25.dst = dst;
+		view.p25.own = 3100001;
 		for (char *u = who; *u != '\0'; u++)
 			if (*u == '_')
 				*u = ' ';

@@ -17,7 +17,7 @@ is OK.
 | Channel | The channel number and name, as large as they fit. In the VFO: the frequency |
 | Talk target | An arrow and where **PTT** goes. DMR: a talkgroup or person, as "TG 91 World"; a name too long to fit is cut ("TG 201 Main O…") before it is dropped. FM: the transmit frequency. During the reply window: a return arrow in a filled box, and a countdown. To read the talkgroup's name first ("World TG 91"), turn on **Settings > Display > Talkgroup name first**, or give a side key **TG name / number** (Settings > Keys) |
 | Chips | DMR: timeslot, color code, "Rpt" on a repeater channel, power (the signal bars show when the repeater is heard). FM: tone, bandwidth, power, squelch level |
-| Activity | Idle: the last station heard and how long ago, or "No calls heard yet". A setting the radio needs before it can transmit comes first, in the warning color ("Set: Board revision", or "Restart to apply"), with the hint row saying where to set it. Receiving or transmitting: see below |
+| Activity | Idle: who was heard lately, newest first, as many as the area holds up to three, each with where (the talk group, or the site a vote scan chose) and how long ago, or "No calls heard yet". [Heard on Home](#heard-on-home) says which calls count. A setting the radio needs before it can transmit comes first, in the warning color ("Set: Board revision", or "Restart to apply"), with the hint row saying where to set it. Receiving or transmitting: see below |
 | Hint row | What the nearest keys do now |
 
 A field changed for now (a temporary change) is drawn in a highlight color on Home, and the hint row says
@@ -110,3 +110,13 @@ The low and critical battery levels also limit transmitting. See [Battery and po
 it fits. The radio keeps this setting across power off. It keeps **Settings > Display > Hint row** too.
 
 <img src="../ux/screens/160x120i5/home_large_text.png" width="200" alt="Home in large text">
+
+## Heard on Home
+
+The Activity area keeps the last callers you could have missed while monitoring, on DMR and P25 channels.
+
+- It lists the calls heard on what you are on now: the scan list during a list scan or vote scan, otherwise the channel. Another channel has its own list, and it is there again when you come back.
+- A caller shows once. Heard again, they move to the top with the new time.
+- Your own calls are left out, so a repeater that takes a moment to repeat you does not list you.
+- On a vote scan the right-hand text is the site the call came in on, so you can see which site carried it. Elsewhere it is the talk group, or "Private" for a call to one radio.
+- A small display has room for one line, a larger one for three.
