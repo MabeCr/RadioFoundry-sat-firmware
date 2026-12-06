@@ -39,9 +39,10 @@ to the pixel, the board paints the insets when that color changes, and captures 
 240x320i10x5 11, at 128x64 5; the 160 px class shows 5 of them while a wide language is in use, whose lines are 16 px
 high (2.5). The 240 px class keeps 6 px between rows and a separate title row;
 `uiSim --layout` fails a class whose row pitch drops below these. A narrow portrait panel (120x160) keeps the 128 px
-class's small font (24 characters a line) and takes the 160 px class's channel and talk target fonts. Home's Activity region shows the last caller on two lines
-(name, then "TG 91 11s ago") where it has the rows for them, else one line where the name gives way first; a single
-line ("No calls heard yet") is centered in the region. While a hardware option is pending (`board_hwopt_pending`: one
+class's small font (24 characters a line) and takes the 160 px class's channel and talk target fonts. Home's Activity region, idle, lists who was heard lately
+(`CONFIG_HEARD_LIST`, 1.1): one line per caller, newest first, as many as the region holds up to three, the caller on the
+left and "TG 91 11s ago" (a vote scan's voted site instead of the talk group) on the right, where the name gives way
+first; a single line ("No calls heard yet") is centered in the region. While a hardware option is pending (`board_hwopt_pending`: one
 the board asks for, or one waiting for a restart) the idle region says so first, in the warning color ("Set: Board
 revision", or "Restart to apply"), with "Transmit waits for it" under it where there is a second line, and the hint
 row gives the place to set it ("Settings>Advanced>Hardware") or "Turn the radio off and on". PTT then shows the same
@@ -114,6 +115,21 @@ Core code never includes a board header and never tests a radio define. What dif
 descriptor: the display geometry and insets (`hal_display_t`), and the key map (`board.keymap`), which turns keys
 into logical actions (`hal_input.h`).
 
+### 1.1 Heard on Home
+
+`CONFIG_HEARD_LIST` (`ui_app.c`, `ui_heard_t`): a short list of the callers heard lately, kept in the UI task from the
+radio view. DMR takes the last call (`radio_dmr_view_t.last`), P25 a call that plays (`RADIO_P25_RX` and
+`RADIO_P25_PLAYED` in `radio_p25_view_t`).
+
+| Rule | |
+|---|---|
+| Scope | A call is kept under the scan list scan or vote scan it was heard in, else under its channel. Home shows the scope now on, so changing channel and coming back finds them again |
+| Once each | A caller already in the scope moves to the top with the new time (and site) instead of repeating |
+| Not us | Our own ID (the DMR ID, the P25 unit ID `radio_p25_view_t.own`) is left out: a repeater that takes a moment to repeat us never lists us |
+| Kept | Nine calls over every scope; Home shows up to three of the scope on |
+| Where | The vote scan's voted site, the list scan's channel, else "TG n" (or "Private" for a unit call) |
+| Name | A contact's name (DMR), else the caller text the call screens use (`ui_svc_caller_text`: the contact, else the ID database's first word), else "ID n" |
+
 ## 2. Screens and the stack
 
 The stack holds up to 6 frames; Home is frame 0. Each screen is a `ui_scr_def_t` (`ui_nav.h`): a name (the debug
@@ -142,14 +158,14 @@ without its label, for the cursor's steps. With 1024 channels a key took 0.34 s 
 | Find | `find` | a digit on Home |
 | Actions | `actions` | CONTEXT (`#`) on a person, a talkgroup, the last caller, a message |
 | Recent | `recent` | Hub 3 |
-| Zones | `zones` | Hub 4: the VFO, then every zone with its channel count, then "Create New Zone" with `CONFIG_ZONE_EDIT` (2.2). OK goes to the zone, CONTEXT opens its channels (`zone`; long OK on a radio without CONTEXT) |
+| Zones | `zones` | Hub 4: the VFO, then every zone with its channel count, then "Create New Zone" with `CONFIG_ZONE_EDIT` (2.2). OK goes to the zone, CONTEXT opens its actions (Zone options with Channels first; with `CONFIG_ZONE_EDIT`, else the channels, `zone`; long OK on a radio without CONTEXT) |
 | Zone | `zone` | CONTEXT in Zones: the zone's channels in order, OK goes to one. With `CONFIG_ZONE_EDIT` also the zone's editor (2.2): "Add channel" first, "Zone options" last, CONTEXT on a channel opens Channel actions |
 | Channel actions | `zchannel` | CONTEXT (long OK without CONTEXT) on a channel in a zone's list (2.2) |
 | Add Channel | `zpick` | "Add channel" in a zone's list: the stored channels the zone doesn't hold, T9 filtered (2.2) |
 | In Zones | `chzones` | the channel editor's Zones row (2.1, `CONFIG_ZONE_EDIT`): every zone, "In" where it holds the channel. OK puts the channel in (at the end) or takes it out, at once, as the zone editor's changes (2.2) |
 | Zone options | `zoneedit` | "Zone options" in a zone's list: Rename, Copy as new zone, Share zone to... (with `CONFIG_ZONE_SHARE`), Delete zone (2.2) |
 | Delete Zone | `zonedel` | Delete zone in Zone options: the confirmation, "No, keep it" first (P7) |
-| Channels | `channels` | Hub 5: every codeplug channel as number and name, in number order, filtered by T9. The value (also in a zone's list): RX frequency and talkgroup, "438.250 TG3100", or FM; beside a long name "438.250 3100", then "TG3100" (the name is never cut for it). The first row is "New from current", New channel from current settings (2.1). OK opens the channel (`channel`), CONTEXT goes to it |
+| Channels | `channels` | Hub 5: every codeplug channel as number and name, in number order, filtered by T9. The value (also in a zone's list): RX frequency and talkgroup, "438.250 TG3100", or FM; beside a long name "438.250 3100", then "TG3100" (the name is never cut for it). The first row is "New from current", New channel from current settings (2.1). OK goes to the channel (in the zone in use if it holds it, else the first zone that does; "Not in any zone" otherwise), CONTEXT opens its actions (`chmenu`, with `CONFIG_ZONE_EDIT`: 1 Edit channel, 2 In zones, 3 Share channel to... with `CONFIG_ZONE_SHARE`, then Delete channel, 2.2), else its details (`channel`); long OK on a radio without CONTEXT |
 | Channel | `channel` | OK in Channels: the channel's settings, editable (2.1). The last rows go to it (in the zone in use if it holds the channel, else the first zone that does; in none, "Not in any zone"), share it (with `CONFIG_ZONE_SHARE`), save, and save as a new channel |
 | Text entry | `text` | OK on a text row (a channel's name): keypad letters, 2.1 |
 | Unsaved Changes | `discard` | BACK in the channel editor with unsaved changes (2.1), or in the contact editor (2.4); titled "Save as FM?" or "Save as DMR?" before a save that would remove a channel's own mode (2.1) |
@@ -289,6 +305,8 @@ they show the change within a fraction of a second.
 | | 4 Edit channel | the channel editor on the channel |
 | | 5 Share channel to... | with `CONFIG_ZONE_SHARE`: Share To (`zone_share_to`) for this channel ([zone-share.md](zone-share.md) 7). Waits while a zone change is still being saved ("Saving the zone: try again"): the send reads the stored zone |
 | | 6 Remove from zone (5 without zone sharing) | takes it out of this zone at once, "Removed from <zone>". The channel stays in Channels and any other zone |
+| Channels > Channel actions (`chmenu`) | 1 Edit channel, 2 In zones, 3 Share channel to..., Delete channel | Edit channel replaces the menu with the channel editor; In zones opens `chzones`; Delete channel opens `chdel`: "Delete <name>? In N zones." (or "In no zone", "In 1 zone"), "No, keep it" focused (P7). Yes posts `ZONE_OP_DELETE_CHANNEL`: the channel leaves every zone that holds it, then the codeplug (`zone_edit_delete_channel`; a power cut between the two leaves it in fewer zones, never a zone entry with no channel), and back to Channels, "Deleted <name>". The channels after it keep their numbers. A vote list linked to it loses the link (docs/spec/vote-scan.md) |
+| Zones > # on a zone | Zone options with Channels first | the same Zone options, opened from Zones: 1 Channels (the zone's list replaces the menu), then Rename, Copy as new zone, Share zone to... and Delete zone, which leave one screen fewer on the stack (back to Zones) |
 | Zone options | 1 Rename | text entry on the zone's name (2.1); OK writes it, an empty name is refused |
 | | 2 Copy as new zone | a new zone with the same channels, named with " 2" appended, then back to Zones |
 | | 3 Share zone to... | with `CONFIG_ZONE_SHARE`: Share To (`zone_share_to`) for the whole zone (zone-share.md 7) |

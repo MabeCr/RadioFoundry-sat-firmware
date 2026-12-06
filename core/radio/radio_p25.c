@@ -758,6 +758,7 @@ static void settings_view(radio_p25_view_t *n)
 		cfg_settings(&mem->eng.cfg, &s);
 	n->rx_nac = s.rx_nac;
 	n->talk = s.tx_dst;
+	n->own = mem != NULL ? mem->eng.cfg.unit_id : 0;
 	if (s.unit_call)
 		n->flags |= RADIO_P25_TALK_UNIT;
 }

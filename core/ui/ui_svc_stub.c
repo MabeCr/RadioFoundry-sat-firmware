@@ -7,12 +7,19 @@
 #include <string.h>
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
+#include "ui_screens.h"
 #include "settings/settings.h"
 
 #define WEAK __attribute__((weak))
 
 // What each package provides, ORed; a package defines its own ui_svc_feat_* when it connects its calls
 WEAK uint32_t ui_svc_feat_voice(void) { return 0; }
+#if CONFIG_AIR
+WEAK const char *ui_svc_caller_text(uint32_t id, bool *from_db) { (void)id; *from_db = false; return ""; }
+#endif
+#if CONFIG_HEARD_LIST
+WEAK uint8_t ui_heard_get(ui_heard_t *out, uint8_t max) { (void)out; (void)max; return 0; }
+#endif
 WEAK void ui_svc_boot_text(char line1[17], char line2[17]) { line1[0] = line2[0] = '\0'; }
 WEAK void ui_svc_name_get(uint8_t which, char out[17]) { (void)which; out[0] = '\0'; }
 WEAK bool ui_svc_name_set(uint8_t which, const char *text) { (void)which; (void)text; return false; }

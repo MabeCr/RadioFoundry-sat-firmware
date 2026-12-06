@@ -331,4 +331,19 @@ bool ui_sb_gw_caller(sbuf_t *b, uint32_t src);
 bool ui_sat_track_pass(uint32_t norad);
 #endif
 
+#if CONFIG_HEARD_LIST
+// Who was heard lately (ui_app.c, docs/spec/ui.md 2.1), for Home: the callers of the scan list or channel in use, newest
+// first, a caller once (a caller heard again moves up). Our own calls are left out
+#define UI_HEARD_SHOWN	3
+typedef struct {
+	uint32_t src, dst;
+	uint32_t ms;
+	bool unit;		// a call to one unit, else to a talk group
+	char name[CODEPLUG_NAME_LEN + 1];	// the caller's contact name, "" when the caller is looked up when drawn
+	char site[CODEPLUG_NAME_LEN + 1];	// the vote scan's voted site or the list scan's channel, "" on a plain channel
+} ui_heard_t;
+// Up to max entries in the scope now on; how many
+uint8_t ui_heard_get(ui_heard_t *out, uint8_t max);
+#endif
+
 #endif

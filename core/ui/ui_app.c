@@ -23,6 +23,7 @@
 #include "i18n.h"
 #include "input/input.h"
 #include "radio/tones.h"
+#include "radio/scan.h"
 #include "config.h"
 #include "codeplug/codeplug_modes.h"	// CODEPLUG_KIND_NONE
 #if CONFIG_HOTSPOT || (CONFIG_USB_NETWORK && CONFIG_HOSTLINK)
@@ -439,6 +440,92 @@ static void recent_update(const radio_view_t *v)
 		recent_add(&r);
 	}
 	recent_tx = tx;
+}
+#endif
+
+#if CONFIG_HEARD_LIST
+// --- Heard: who was lately on the scan list or channel in use, for Home ---
+// A short list over every scope: a call is kept under the scope it was heard in (a vote or list scan, else the
+// channel), and Home shows the newest few of the scope now on. Changing channel and coming back finds them again.
+
+#define HEARD_MAX	9
+
+typedef struct {
+	ui_heard_t h;
+	uint16_t scope;
+} heard_t;
+
+static heard_t heard[HEARD_MAX];
+static uint8_t heard_n;
+static uint16_t heard_scope_now;
+
+static uint16_t heard_scope(const radio_view_t *v)
+{
+	if (v->scan == SCAN_VOTE || v->scan == SCAN_LIST)
+		return (uint16_t)(0x8000u | v->scan);
+	return v->channel_number;
+}
+
+uint8_t ui_heard_get(ui_heard_t *out, uint8_t max)
+{
+	uint8_t n = 0;
+	for (uint8_t i = 0; i < heard_n && n < max; i++)
+		if (heard[i].scope == heard_scope_now)
+			out[n++] = heard[i].h;
+	return n;
+}
+
+// A call heard in this view: a caller already in the scope moves to the top with the new time and site
+static void heard_note(const radio_view_t *v, uint32_t src, uint32_t dst, bool unit, uint32_t ms, const char *name,
+		       uint32_t own)
+{
+	if (src == 0 || src == own)
+		return;
+	uint16_t scope = heard_scope(v);
+	const char *site = "";
+#if CONFIG_VOTE_SCAN
+	if (v->scan == SCAN_VOTE)
+		site = v->vote.voted_name;
+#endif
+	if (v->scan == SCAN_LIST)
+		site = v->ch.name;
+	uint8_t i;
+	for (i = 0; i < heard_n; i++)
+		if (heard[i].scope == scope && heard[i].h.src == src && heard[i].h.dst == dst)
+			break;
+	if (i == heard_n && heard_n < HEARD_MAX)
+		heard_n++;
+	if (i >= heard_n)
+		i = (uint8_t)(heard_n - 1u);
+	heard_t e = { { src, dst, ms, unit, "", "" }, scope };
+	str_copy(e.h.name, sizeof e.h.name, name);
+	str_copy(e.h.site, sizeof e.h.site, site);
+	bool refresh = i == 0 && heard_n > 0 && heard[0].scope == scope && heard[0].h.src == src && heard[0].h.dst == dst;
+	if (refresh && e.h.name[0] == '\0')
+		str_copy(e.h.name, sizeof e.h.name, heard[0].h.name);	// a refresh keeps the name it had
+	memmove(&heard[1], &heard[0], i * sizeof heard[0]);
+	heard[0] = e;
+	if (!refresh)
+		dirty = true;
+}
+
+static void heard_update(const radio_view_t *v)
+{
+	heard_scope_now = heard_scope(v);
+#if CONFIG_DMR
+	static uint32_t dmr_seen_ms;
+	const radio_dmr_view_t *d = &v->dmr;
+	if (d->last_ms != 0 && d->last_ms != dmr_seen_ms) {
+		dmr_seen_ms = d->last_ms;
+		heard_note(v, d->last.src, d->last.dst, !d->last.group, d->last_ms, d->last.src_name, d->own_id);
+	}
+#endif
+#if CONFIG_P25
+	const radio_p25_view_t *p = &v->p25;
+	if (v->ch.mode == RADIO_MODE_P25 && (p->flags & (RADIO_P25_RX | RADIO_P25_PLAYED)) ==
+	    (RADIO_P25_RX | RADIO_P25_PLAYED))
+		heard_note(v, p->src, p->dst, (p->flags & RADIO_P25_UNIT) != 0, now, "", p->own);
+#endif
 }
 #endif
 
@@ -2005,6 +2092,9 @@ void ui_app_init(void)
 #if CONFIG_DUAL_WATCH
 	ui_dual_reset();
 #endif
+#if CONFIG_HEARD_LIST
+	heard_n = 0;
+#endif
 	recent_n = 0;
 #if CONFIG_DMR
 	recent_seen_ms = 0;
@@ -2675,6 +2765,9 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		dirty = true;
 	}
 	zone_queued = queued;
+#endif
+#if CONFIG_HEARD_LIST
+	heard_update(v);
 #endif
 #if CONFIG_DMR
 	recent_update(v);

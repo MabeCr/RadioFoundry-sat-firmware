@@ -2215,6 +2215,68 @@ static void draw_last_heard(const radio_view_t *v, const ui_state_t *s, int y)
 	gfx_text(sm, 0, y, fit, ui_col.fg);
 }
 
+#if CONFIG_HEARD_LIST
+// Activity on Home, idle: who was heard lately on the scan list or channel in use, newest first, one line each as many
+// as the area holds (up to UI_HEARD_SHOWN): the caller on the left, on the right where (the vote scan's site, else
+// the talk group) and how long ago. False when nobody was heard there yet
+static bool draw_heard(const ui_state_t *s, int y)
+{
+	const font_t *sm = ui_layout.small;
+	ui_heard_t h[UI_HEARD_SHOWN];
+	int rows = ui_layout.activity_h / sm->h;
+	if (rows > UI_HEARD_SHOWN)
+		rows = UI_HEARD_SHOWN;
+	uint8_t n = rows > 0 ? ui_heard_get(h, (uint8_t)rows) : 0;
+	if (n == 0)
+		return false;
+	int w = gfx_width();
+	y += (ui_layout.activity_h - n * sm->h) / 2;
+	for (uint8_t i = 0; i < n; i++, y += sm->h) {
+		char who[24], where[40], fit[48];
+		sbuf_t b;
+		sb_init(&b, who, sizeof who);
+		bool db = false;
+		const char *text = h[i].name;
+#if CONFIG_AIR
+		if (text[0] == '\0')
+			text = ui_svc_caller_text(h[i].src, &db);
+#endif
+		if (text[0] == '\0') {
+			sb_str(&b, "ID ");
+			sb_u32(&b, h[i].src, 1);
+		} else {
+			size_t len = db ? strcspn(text, " ") : strlen(text);	// the database's text: its first word
+			if (len > sizeof who - 1u)
+				len = sizeof who - 1u;
+			memcpy(who, text, len);
+			who[len] = '\0';
+		}
+		sb_init(&b, where, sizeof where);
+		if (h[i].site[0] != '\0') {
+			sb_str(&b, h[i].site);
+		} else if (h[i].unit) {
+			sb_str(&b, TR(VALUE_PRIVATE, "Private"));
+		} else {
+			sb_str(&b, "TG ");
+			sb_u32(&b, h[i].dst, 1);
+		}
+		sb_chr(&b, ' ');
+		sb_age(&b, s->now_ms - h[i].ms);
+		// The name whole if the shorter form of where ("TG 91 11s" for "TG 91 11s ago") leaves room, else the name gives
+		// way first, down to 6 characters
+		int room = w - gfx_text_width(sm, who) - sm->w;
+		if (room < 7 * sm->w)
+			room = w - 7 * sm->w;
+		gfx_text_fit(sm, where, room, fit, sizeof fit);
+		int ww = gfx_text_width(sm, fit);
+		gfx_text(sm, w - ww, y, fit, ui_col.dim);
+		gfx_text_fit(sm, who, w - ww - sm->w, fit, sizeof fit);
+		gfx_text(sm, 0, y, fit, ui_col.fg);
+	}
+	return true;
+}
+#endif
+
 // One text line of the call screens, if it still fits above the hint row; returns the next y
 static int call_line(const font_t *f, int y, const char *text, color_t c)
 {
@@ -2608,6 +2670,10 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 			draw_t3_other(v, y);
 			break;
 		}
+#endif
+#if CONFIG_HEARD_LIST
+		if (draw_heard(s, y))
+			break;
 #endif
 #if CONFIG_DMR
 		if (v->ch.mode == RADIO_MODE_DMR && v->dmr.active) {
