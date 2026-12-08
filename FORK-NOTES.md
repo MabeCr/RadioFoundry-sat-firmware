@@ -23,8 +23,9 @@ the same radios from the same tree: what differs is listed below, and each item 
 ## Images
 
 `.github/workflows/satellite-image.yml` builds a codec-less image for each board that lists `SATELLITE_VARS` on a push to
-`main` or a `claude/**` branch, and publishes it as the pre-release `satellite-<board>-<commit>`; the newest five of
-each board are kept. Nothing in an image has been tried on a radio unless its bring-up record says so.
+`main` or a `claude/**` branch, and publishes it as the pre-release `satellite-<board>-<commit>`. The title says the
+branch and the UTC time (`... build 9dc4630 · main · 2026-12-06 07:01 UTC`) and the notes begin with "Build from `main`"
+or "Test build from branch ..."; the newest five main builds and the newest three test builds of each board are kept. Nothing in an image has been tried on a radio unless its bring-up record says so.
 
 ## Keeping up with upstream
 
