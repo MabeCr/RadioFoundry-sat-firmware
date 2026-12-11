@@ -194,6 +194,11 @@ spec = "docs/spec/ui.md"
 switch = "VOLUME_BAR"
 spec = "docs/spec/radio-features.md"
 
+[feature.heard_list]
+switch = "HEARD_LIST"
+spec = "docs/spec/ui.md"
+source = ["core/ui/ui_app.c"]
+
 [feature.volume_lock]
 spec = "docs/spec/radio-features.md"
 
