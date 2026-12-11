@@ -2480,7 +2480,9 @@ static bool air_call(const radio_view_t *v, air_call_t *c)
 // line the whole text is cut short beside the destination, then dropped if under four characters
 static void air_call_line(const air_call_t *c, const font_t *f, int y, int rows, bool names)
 {
-	char buf[64], fit[48];
+	// Static: only the UI task draws, and this frame sits on its deepest call chain (the stack check's limit on the STM32
+	// radios, docs/dev/stack-check.md); the lookup below it is not folded in once more than one place asks for a caller
+	static char buf[64], fit[48];
 	sbuf_t b;
 
 	if (!c->played) {
